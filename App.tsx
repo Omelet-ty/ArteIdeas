@@ -1,3 +1,4 @@
+
 import React, { useState, useRef, useEffect } from 'react';
 import { Search, Box, ShoppingCart, Gift, ShoppingBag, ArrowLeft, Upload, Check, Crop, Wand2, Sparkles, Save, RotateCcw, Send, Bot, User, Loader2, X, CheckCircle, AlertCircle, History, Clock, Trash2, Plus, Minus, MapPin, CreditCard, Calendar } from 'lucide-react';
 import { GoogleGenAI } from "@google/genai";
@@ -58,15 +59,15 @@ const PRODUCTS: Product[] = [
     oldPrice: "34.99€",
     badge: "OFERTA",
     bgColor: "bg-pink-100",
-    imgSrc: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=600&auto=format&fit=crop",
+    imgSrc: "https://images.unsplash.com/photo-1525909002-1b05e0c869d8?q=80&w=600&auto=format&fit=crop", // Graduate
     promotions: [
       "Compra 3+ unidades: 10% descuento",
       "Compra 5+ unidades: 15% descuento",
       "Compra 10+ unidades: 25% descuento"
     ],
     thumbnails: [
-      "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=200&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=200&auto=format&fit=crop&flip=h" 
+      "https://images.unsplash.com/photo-1525909002-1b05e0c869d8?q=80&w=200&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1623582854588-d60de57fa33f?q=80&w=200&auto=format&fit=crop" 
     ]
   },
   {
@@ -75,7 +76,7 @@ const PRODUCTS: Product[] = [
     description: "Convierte tus mejores fotos en piezas de arte únicas. Varios tamaños y diseños disponibles.",
     price: "29.95€",
     bgColor: "bg-yellow-100",
-    imgSrc: "https://images.unsplash.com/photo-1583078512270-3d7c3d258ccb?q=80&w=600&auto=format&fit=crop",
+    imgSrc: "https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?q=80&w=600&auto=format&fit=crop", // Wall art / Collage frames
   },
   {
     id: 3,
@@ -83,7 +84,7 @@ const PRODUCTS: Product[] = [
     description: "Marcos de alta calidad con diseño elegante. Ideal para decorar tu hogar con tus mejores recuerdos.",
     price: "24.95€",
     bgColor: "bg-pink-100",
-    imgSrc: "https://images.unsplash.com/photo-1628155930542-3c7a64e2c833?auto=format&fit=crop&q=80&w=600&h=600",
+    imgSrc: "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=600&auto=format&fit=crop", // Wedding
   },
   {
     id: 4,
@@ -92,7 +93,7 @@ const PRODUCTS: Product[] = [
     price: "19.96€",
     oldPrice: "9.70€", 
     bgColor: "bg-cyan-50",
-    imgSrc: "https://images.unsplash.com/photo-1554048612-387768052bf7?auto=format&fit=crop&q=80&w=600&h=600",
+    imgSrc: "https://images.unsplash.com/photo-1526047932273-341f2a7631f9?q=80&w=600&auto=format&fit=crop", // Prints/Polaroids
   }
 ];
 
@@ -126,8 +127,6 @@ export default function App() {
     } else if (currentView === 'orders') {
       setCurrentView('home');
     } else if (currentView === 'confirmation') {
-        // If coming from confirmation, decide where back goes. Usually Home or Orders.
-        // For simplicity, let's go home or orders if we were viewing an order.
         if (viewingOrder && orders.find(o => o.id === viewingOrder.id)) {
             setCurrentView('orders');
         } else {
@@ -437,7 +436,7 @@ function OrderConfirmationView({ order, onHome, onViewOrders }: { order: Order, 
     <div className="max-w-4xl mx-auto px-4 py-12 fade-in">
        
        <div className="text-center mb-10">
-          <div className="w-20 h-20 bg-gradient-to-br from-[#E48B57] to-[#00A9C3] rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg text-white">
+          <div className="w-20 h-20 bg-[#00A9C3] rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg text-white">
              <Check className="w-10 h-10" strokeWidth={3} />
           </div>
           <h1 className="text-4xl font-bold text-gray-900 mb-2">¡Pedido Confirmado!</h1>
@@ -548,6 +547,42 @@ function PaymentView({ cart, checkoutData, onBack, onConfirmPayment }: { cart: C
   const shippingCost = checkoutData.deliveryType === 'delivery' ? 5.00 : 0.00;
   const total = subtotal + shippingCost;
   
+  // Payment Form State
+  const [paymentForm, setPaymentForm] = useState({
+    cardNumber: '',
+    cardName: '',
+    expiry: '',
+    cvv: ''
+  });
+
+  const handlePaymentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    let formattedValue = value;
+
+    if (name === 'cardNumber') {
+      // Remove non-digits, limit to 16
+      const numbers = value.replace(/\D/g, '').substring(0, 16);
+      // Group by 4 with spaces: 1234 5678 ...
+      // Using Lookahead Regex to insert space after every 4th digit, but not at the end
+      formattedValue = numbers.replace(/(\d{4})(?=\d)/g, '$1 ');
+    } else if (name === 'expiry') {
+      // Remove non-digits, limit to 4
+      const numbers = value.replace(/\D/g, '').substring(0, 4);
+      if (numbers.length >= 2) {
+         formattedValue = `${numbers.slice(0, 2)}/${numbers.slice(2)}`;
+      } else {
+         formattedValue = numbers;
+      }
+    } else if (name === 'cvv') {
+       // Numbers only, max 4
+       formattedValue = value.replace(/\D/g, '').substring(0, 4);
+    } else if (name === 'cardName') {
+       formattedValue = value.toUpperCase();
+    }
+
+    setPaymentForm(prev => ({ ...prev, [name]: formattedValue }));
+  };
+  
   // Calculate fake delivery date (7 days from now)
   const deliveryDate = new Date();
   deliveryDate.setDate(deliveryDate.getDate() + 7);
@@ -578,22 +613,51 @@ function PaymentView({ cart, checkoutData, onBack, onConfirmPayment }: { cart: C
               <div className="space-y-6">
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">Número de Tarjeta</label>
-                  <input type="text" placeholder="1234 5678 9012 3456" className="w-full border border-gray-200 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-cyan-100 focus:border-cyan-400 transition-all text-sm" />
+                  <input 
+                    type="text" 
+                    name="cardNumber"
+                    value={paymentForm.cardNumber}
+                    onChange={handlePaymentChange}
+                    placeholder="1234 5678 9012 3456" 
+                    className="w-full border border-gray-200 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-cyan-100 focus:border-cyan-400 transition-all text-sm" 
+                  />
                 </div>
                 
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">Nombre en la Tarjeta</label>
-                  <input type="text" placeholder="JUAN PEREZ" className="w-full border border-gray-200 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-cyan-100 focus:border-cyan-400 transition-all text-sm uppercase" />
+                  <input 
+                    type="text" 
+                    name="cardName"
+                    value={paymentForm.cardName}
+                    onChange={handlePaymentChange}
+                    placeholder="JUAN PEREZ" 
+                    className="w-full border border-gray-200 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-cyan-100 focus:border-cyan-400 transition-all text-sm uppercase" 
+                  />
                 </div>
 
                 <div className="grid grid-cols-2 gap-6">
                    <div>
                      <label className="block text-sm font-semibold text-gray-700 mb-2">Fecha de Vencimiento</label>
-                     <input type="text" placeholder="MM/AA" className="w-full border border-gray-200 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-cyan-100 focus:border-cyan-400 transition-all text-sm" />
+                     <input 
+                        type="text" 
+                        name="expiry"
+                        value={paymentForm.expiry}
+                        onChange={handlePaymentChange}
+                        placeholder="MM/AA" 
+                        className="w-full border border-gray-200 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-cyan-100 focus:border-cyan-400 transition-all text-sm" 
+                     />
                    </div>
                    <div>
                      <label className="block text-sm font-semibold text-gray-700 mb-2">CVV</label>
-                     <input type="text" placeholder="123" maxLength={3} className="w-full border border-gray-200 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-cyan-100 focus:border-cyan-400 transition-all text-sm" />
+                     <input 
+                        type="text" 
+                        name="cvv"
+                        value={paymentForm.cvv}
+                        onChange={handlePaymentChange}
+                        placeholder="123" 
+                        maxLength={3} 
+                        className="w-full border border-gray-200 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-cyan-100 focus:border-cyan-400 transition-all text-sm" 
+                     />
                    </div>
                 </div>
               </div>
@@ -610,7 +674,7 @@ function PaymentView({ cart, checkoutData, onBack, onConfirmPayment }: { cart: C
 
               <button 
                 onClick={onConfirmPayment}
-                className="w-full mt-8 bg-gradient-to-r from-[#E48B57] to-[#00A9C3] hover:opacity-90 text-white font-bold py-4 px-4 rounded-lg shadow-md transition-opacity"
+                className="w-full mt-8 bg-[#3AB0B6] hover:bg-[#2c9aa0] text-white font-bold py-4 px-4 rounded-lg shadow-md transition-colors"
               >
                 Confirmar Pago - €{total.toFixed(2)}
               </button>
@@ -694,7 +758,18 @@ function CheckoutView({ cart, onBack, onNext }: { cart: CartItem[], onBack: () =
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+
+    if (name === 'phone' || name === 'dni') {
+      // Only numbers
+      const numericValue = value.replace(/[^0-9]/g, '');
+      // Max length 9
+      if (numericValue.length <= 9) {
+         setFormData(prev => ({ ...prev, [name]: numericValue }));
+      }
+    } else {
+      setFormData(prev => ({ ...prev, [name]: value }));
+    }
+
     if (errors[name]) {
       setErrors(prev => ({ ...prev, [name]: false }));
     }
@@ -703,8 +778,18 @@ function CheckoutView({ cart, onBack, onNext }: { cart: CartItem[], onBack: () =
   const validateAndProceed = () => {
     const newErrors: { [key: string]: boolean } = {};
     if (!formData.name) newErrors.name = true;
-    if (!formData.phone) newErrors.phone = true;
-    if (!formData.dni) newErrors.dni = true;
+    
+    // Validate Phone length
+    if (!formData.phone || formData.phone.length !== 9) newErrors.phone = true;
+    
+    // Validate DNI length
+    if (!formData.dni || formData.dni.length !== 9) newErrors.dni = true;
+
+    // Validate Email
+    const emailPattern = /^[^\s@]+@[^\s@]+\.com$/i; 
+    if (!formData.email || !emailPattern.test(formData.email)) {
+         newErrors.email = true;
+    }
     
     if (deliveryType === 'delivery') {
       if (!formData.address) newErrors.address = true;
@@ -821,7 +906,7 @@ function CheckoutView({ cart, onBack, onNext }: { cart: CartItem[], onBack: () =
                     name="email"
                     value={formData.email}
                     onChange={handleInputChange}
-                    className="w-full border border-gray-200 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-cyan-100 focus:border-cyan-400 transition-all" 
+                    className={`w-full border rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-cyan-100 transition-all ${errors.email ? 'border-red-400 focus:border-red-400' : 'border-gray-200 focus:border-cyan-400'}`} 
                   />
                 </div>
              </div>
@@ -1034,7 +1119,7 @@ function CartView({
 
                <button 
                  onClick={onProceedToCheckout}
-                 className="w-full bg-gradient-to-r from-[#E48B57] to-[#00A9C3] hover:opacity-90 text-white font-bold py-3 px-4 rounded-lg shadow-md transition-opacity mb-3"
+                 className="w-full bg-[#3AB0B6] hover:bg-[#2c9aa0] text-white font-bold py-3 px-4 rounded-lg shadow-md transition-opacity mb-3"
                >
                  Proceder al Pago
                </button>
@@ -1378,7 +1463,7 @@ function ProductCustomizer({
                    </button>
                    <button 
                      onClick={() => setIsEditing(true)}
-                     className="w-full bg-[#00A9C3] hover:bg-[#008e9b] text-white font-bold py-3 rounded-lg shadow-md transition-colors flex items-center justify-center gap-2"
+                     className="w-full bg-[#00A9C3] text-white font-bold py-3 rounded-lg shadow-md transition-colors flex items-center justify-center gap-2"
                    >
                      <Wand2 className="w-5 h-5" />
                      Editar Foto
@@ -1545,7 +1630,8 @@ function AIEditor({ imageSrc, onSave, onCancel }: { imageSrc: string, onSave: (s
       if (newImageSrc) {
         setCurrentImage(newImageSrc);
         setHistory(prev => [...prev, newImageSrc!]);
-        setMessages(prev => [...prev, { role: 'model', image: newImageSrc!, text: "¡Aquí tienes tu nueva imagen!" }]);
+        // Updated: Do NOT include image in message, text only
+        setMessages(prev => [...prev, { role: 'model', text: "¡He actualizado la imagen según tus instrucciones!" }]);
       } else {
         setMessages(prev => [...prev, { role: 'model', text: "Lo siento, no pude generar la imagen. Intenta con otra instrucción." }]);
       }
@@ -1561,9 +1647,9 @@ function AIEditor({ imageSrc, onSave, onCancel }: { imageSrc: string, onSave: (s
   return (
     <div className="fixed inset-0 bg-gray-50 z-[100] flex flex-col">
        {/* Header */}
-       <header className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between shadow-sm">
+       <header className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between shadow-sm flex-shrink-0">
           <div className="flex items-center gap-2">
-             <div className="p-2 bg-gradient-to-r from-[#FF7F40] to-[#00A9C3] rounded-lg text-white">
+             <div className="p-2 bg-[#FF7F40] rounded-lg text-white">
                 <Sparkles className="w-5 h-5" />
              </div>
              <h1 className="text-xl font-bold text-gray-800">Editor con IA</h1>
@@ -1585,19 +1671,19 @@ function AIEditor({ imageSrc, onSave, onCancel }: { imageSrc: string, onSave: (s
           </div>
        </header>
 
-       {/* Main Content */}
-       <div className="flex-1 flex overflow-hidden">
+       {/* Main Content: Vertical Layout */}
+       <div className="flex-1 flex flex-col overflow-hidden">
           
-          {/* Left: Image View & History */}
-          <div className="flex-1 bg-gray-100 flex flex-col items-center justify-center p-8 relative overflow-hidden">
+          {/* Top: Image View & History (Flex-1 to take available space) */}
+          <div className="flex-1 bg-gray-100 flex flex-col items-center justify-center p-2 md:p-8 relative overflow-hidden">
              
-             {/* Main Image */}
+             {/* Main Image Container */}
              <div className="flex-1 flex items-center justify-center w-full min-h-0 mb-20">
-               <div className="bg-white shadow-lg rounded-xl overflow-hidden max-w-full max-h-full border border-gray-200 relative">
+               <div className="bg-white shadow-lg rounded-xl overflow-hidden w-full h-full border border-gray-200 relative flex items-center justify-center">
                   <img 
                     src={currentImage} 
                     alt="Current AI Edit" 
-                    className="max-w-full max-h-[calc(80vh-100px)] object-contain"
+                    className="max-w-full max-h-full object-contain"
                   />
                </div>
              </div>
@@ -1639,13 +1725,13 @@ function AIEditor({ imageSrc, onSave, onCancel }: { imageSrc: string, onSave: (s
              </div>
           </div>
 
-          {/* Right: Chat Interface */}
-          <div className="w-96 bg-white border-l border-gray-200 flex flex-col shadow-xl z-20">
+          {/* Bottom: Chat Interface (Fixed Height) */}
+          <div className="w-full h-[300px] md:h-[350px] bg-white border-t border-gray-200 flex flex-col shadow-xl z-20 flex-shrink-0">
              
              {/* Chat History */}
              <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
                 <div className="flex gap-3">
-                   <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#FF7F40] to-[#00A9C3] flex items-center justify-center flex-shrink-0 text-white shadow-sm">
+                   <div className="w-8 h-8 rounded-full bg-[#00A9C3] flex items-center justify-center flex-shrink-0 text-white shadow-sm">
                       <Bot className="w-4 h-4" />
                    </div>
                    <div className="bg-white p-3 rounded-2xl rounded-tl-none shadow-sm border border-gray-100 text-sm text-gray-700">
@@ -1655,7 +1741,7 @@ function AIEditor({ imageSrc, onSave, onCancel }: { imageSrc: string, onSave: (s
 
                 {messages.map((msg, idx) => (
                    <div key={idx} className={`flex gap-3 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-white shadow-sm ${msg.role === 'user' ? 'bg-gray-700' : 'bg-gradient-to-br from-[#FF7F40] to-[#00A9C3]'}`}>
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-white shadow-sm ${msg.role === 'user' ? 'bg-gray-700' : 'bg-[#00A9C3]'}`}>
                          {msg.role === 'user' ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
                       </div>
                       <div className={`p-3 rounded-2xl shadow-sm border text-sm max-w-[80%] ${
@@ -1664,9 +1750,7 @@ function AIEditor({ imageSrc, onSave, onCancel }: { imageSrc: string, onSave: (s
                            : 'bg-white border-gray-100 text-gray-700 rounded-tl-none'
                       }`}>
                          {msg.text && <p>{msg.text}</p>}
-                         {msg.image && (
-                           <img src={msg.image} className="mt-2 rounded-lg w-full h-auto border border-gray-100" alt="AI Generated" />
-                         )}
+                         {/* Removed Image rendering in chat bubble */}
                       </div>
                    </div>
                 ))}
@@ -1857,7 +1941,7 @@ function CustomSlider({ label, value, min, max, unit, onChange, step = 1 }: { la
           className="absolute top-0 left-0 h-full rounded-full pointer-events-none z-10"
           style={{ 
              width: '100%', 
-             background: `linear-gradient(to right, #FF7F40 0%, #FF7F40 ${percentage}%, #00A9C3 ${percentage}%, #00A9C3 100%)`
+             background: '#FF7F40'
           }}
         ></div>
         {/* Custom Thumb (Visual Only - follows percentage) */}
@@ -1875,7 +1959,7 @@ function LandingPage({ onProductClick }: { onProductClick: (p: Product) => void 
   return (
     <>
       {/* --- HERO SECTION --- */}
-      <section className="relative bg-gradient-to-br from-cyan-50 via-white to-orange-50 py-20 px-4 flex items-center justify-center min-h-[600px]">
+      <section className="relative bg-gradient-to-r from-cyan-50 to-orange-50 py-20 px-4 flex items-center justify-center min-h-[600px]">
         <div className="bg-white rounded-3xl shadow-xl p-10 md:p-16 text-center max-w-2xl w-full z-10 transform hover:scale-[1.01] transition-transform duration-500 border border-gray-50">
           
           <h1 className="text-5xl md:text-6xl font-bold mb-2 tracking-tight">
@@ -1899,11 +1983,6 @@ function LandingPage({ onProductClick }: { onProductClick: (p: Product) => void 
           <p className="mt-8 text-xs text-gray-400 max-w-md mx-auto">
             Imprime todas tus fotos favoritas con entrega en tienda gratis en 48 horas hábiles
           </p>
-        </div>
-        
-        <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
-            <div className="absolute top-10 left-10 w-64 h-64 bg-cyan-100 rounded-full mix-blend-multiply filter blur-3xl opacity-30"></div>
-            <div className="absolute bottom-10 right-10 w-64 h-64 bg-orange-100 rounded-full mix-blend-multiply filter blur-3xl opacity-30"></div>
         </div>
       </section>
 
@@ -2053,15 +2132,16 @@ function ProductCard({ product, onClick }: ProductCardProps) {
       className="flex flex-col h-full bg-white rounded-xl overflow-hidden cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300 border border-gray-100 group"
     >
       {/* Image Area */}
-      <div className={`h-80 ${product.bgColor} p-4 flex items-center justify-center`}>
+      <div className={`h-80 ${product.bgColor} p-2 flex items-center justify-center`}>
         {/* Frame Effect Container */}
         <div className="relative w-full h-full shadow-lg rotate-1 group-hover:rotate-0 transition-transform duration-300 bg-white p-2 shadow-gray-400/30">
           <div className="w-full h-full bg-gray-100 overflow-hidden relative">
              <img 
               src={product.imgSrc} 
               alt={product.title} 
+              loading="eager"
               referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover block"
             />
           </div>
         </div>
@@ -2072,11 +2152,8 @@ function ProductCard({ product, onClick }: ProductCardProps) {
         <h3 className="text-sm font-bold text-gray-900 uppercase mb-3 leading-tight group-hover:text-[#FF7F40] transition-colors">
           {product.title}
         </h3>
-        <p className="text-xs text-gray-500 mb-6 flex-1 line-clamp-4">
-          {product.description}
-        </p>
         
-        <div className="flex items-end justify-center gap-2">
+        <div className="flex items-end justify-center gap-2 mt-auto">
           {product.oldPrice && (
             <span className="text-xs text-gray-400 line-through mb-1">
               desde {product.oldPrice}
